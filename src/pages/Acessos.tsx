@@ -89,7 +89,9 @@ const Acessos = () => {
   }
 
   const Linha = ({ u }: { u: UsuarioAcesso }) => {
-    const externo = u.papeis.some((p) => p === "sindico" || p === "proprietario") || u.papeis.length === 0;
+    // Diretoria e administrador veem tudo; os demais podem ser restritos por vínculo.
+    const vinculavel = !u.papeis.some((p) => p === "diretoria" || p === "administrador");
+    const gestorLivre = u.papeis.includes("gestor") && u.empreendimentos.length === 0;
     const disponiveis = (["sindico", "proprietario", "gestor", "diretoria", "administrador"] as Papel[]).filter(
       (p) => !u.papeis.includes(p) && podeGerir(p),
     );
@@ -149,10 +151,12 @@ const Acessos = () => {
           ) : null}
         </td>
         <td className="px-4 py-3">
-          {externo ? (
+          {vinculavel ? (
             <>
               <div className="flex flex-wrap gap-1.5">
-                {u.empreendimentos.length === 0 ? (
+                {gestorLivre ? (
+                  <span className="text-xs text-muted-foreground">Vê todos os empreendimentos — vincule para restringir</span>
+                ) : u.empreendimentos.length === 0 ? (
                   <span className="text-xs text-muted-foreground">Nenhum empreendimento vinculado</span>
                 ) : (
                   u.empreendimentos.map((id) => (
@@ -186,7 +190,7 @@ const Acessos = () => {
               </select>
             </>
           ) : (
-            <span className="text-xs text-muted-foreground">Time interno — vê todos os empreendimentos</span>
+            <span className="text-xs text-muted-foreground">Diretoria — vê todos os empreendimentos</span>
           )}
         </td>
       </tr>
@@ -202,7 +206,8 @@ const Acessos = () => {
               <ShieldCheck className="h-6 w-6 text-primary" /> Acessos
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Para liberar um síndico ou proprietário: vincule o empreendimento e conceda o papel.
+              Para liberar um síndico ou proprietário: vincule o empreendimento e conceda o papel. Gestor com
+              empreendimento vinculado vê só os vinculados; sem vínculo, vê todos.
               {ehDiretoria ? "" : " Conceder papéis é exclusivo da diretoria."}
               {pendentes ? (
                 <strong className="ml-1 text-semaforo-amarelo">
