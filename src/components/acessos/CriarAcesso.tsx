@@ -55,6 +55,9 @@ export const CriarAcesso = ({
 
   const interno = email.trim().toLowerCase().endsWith("@rpsglobal.com.br");
   const externo = papel === "sindico" || papel === "proprietario";
+  // gestor (escolhido ou automático pelo domínio) também pode ficar restrito a prédios
+  const gestor = papel === "gestor" || (papel === "" && interno);
+  const vinculavel = externo || gestor;
   const papeis: Papel[] = ["sindico", "proprietario", "gestor", "diretoria", ...(ehAdministrador ? (["administrador"] as Papel[]) : [])];
 
   const limpar = () => {
@@ -75,7 +78,7 @@ export const CriarAcesso = ({
       if (!window.confirm(`${email} não é do domínio da RPS. "${ROTULO[papel]}" vê TODOS os empreendimentos. Confirmar?`)) return;
     }
     try {
-      await criar.mutateAsync({ nome: nome.trim(), email: email.trim(), senha, papel: papel || null, empreendimentos: externo ? emps : [] });
+      await criar.mutateAsync({ nome: nome.trim(), email: email.trim(), senha, papel: papel || null, empreendimentos: vinculavel ? emps : [] });
       setPronto({ nome: nome.trim(), email: email.trim().toLowerCase(), senha });
     } catch (x) {
       setErro(x instanceof Error ? x.message : "Não foi possível criar o acesso.");
@@ -184,9 +187,11 @@ export const CriarAcesso = ({
                 </select>
               </label>
 
-              {externo ? (
+              {vinculavel ? (
                 <fieldset className="space-y-1">
-                  <legend className="text-xs font-semibold">Empreendimentos que vai ver</legend>
+                  <legend className="text-xs font-semibold">
+                    Empreendimentos que vai ver{gestor ? " (nenhum marcado = todos)" : ""}
+                  </legend>
                   <div className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-input p-2">
                     {empreendimentos
                       .filter((x) => x.ativo)
